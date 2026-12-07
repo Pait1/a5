@@ -1,0 +1,66 @@
+[
+  {
+    "id": "irvine",
+    "county": "Orange County, CA",
+    "food": 386,
+    "transportation": 767,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/06059"
+  },
+  {
+    "id": "los-angeles",
+    "county": "Los Angeles County, CA",
+    "food": 372,
+    "transportation": 723,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/06037"
+  },
+  {
+    "id": "san-francisco",
+    "county": "San Francisco County, CA",
+    "food": 484,
+    "transportation": 558,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/06075"
+  },
+  {
+    "id": "san-diego",
+    "county": "San Diego County, CA",
+    "food": 374,
+    "transportation": 776,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/06073"
+  },
+  {
+    "id": "seattle",
+    "county": "King County, WA",
+    "food": 436,
+    "transportation": 703,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/53033"
+  },
+  {
+    "id": "new-york",
+    "county": "New York County, NY",
+    "food": 593,
+    "transportation": 392,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/36061"
+  },
+  {
+    "id": "austin",
+    "county": "Travis County, TX",
+    "food": 347,
+    "transportation": 705,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/48453"
+  },
+  {
+    "id": "chicago",
+    "county": "Cook County, IL",
+    "food": 393,
+    "transportation": 601,
+    "dataYear": "2026",
+    "sourceUrl": "https://livingwage.mit.edu/counties/17031"
+  }
+]

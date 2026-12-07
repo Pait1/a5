@@ -1,0 +1,80 @@
+<header class="page-head">
+  <h1 id="lives-h" tabindex="-1">My Lives</h1>
+  <p class="lead-sm">Saved in this browser (IndexedDB). Continue a life or pick 2–3 to compare.</p>
+</header>
+<div class="visually-hidden" aria-live="polite" role="status">{{ announce() }}</div>
+
+@if (error()) {
+  <div class="alert-rc neg" role="alert">❌ {{ error() }}</div>
+} @else if (loading()) {
+  <p role="status">Loading saved lives…</p>
+} @else if (lives().length === 0) {
+  <div class="rc-card empty text-center">
+    <p class="display-emoji" aria-hidden="true">🌱</p>
+    <h2 class="h4">No lives yet</h2>
+    <p>Create a character, choose a city and lifestyle, and see if you can make it through the first year.</p>
+    <a class="btn btn-rc" routerLink="/sim">Create a life ▶</a>
+  </div>
+} @else {
+  <ul class="row g-3 list-unstyled mb-4" aria-label="Saved lives">
+    @for (l of lives(); track l.id) {
+      <li class="col-12 col-md-6 col-xl-4">
+        <app-life-card [life]="l" [compared]="compareIds().includes(l.id!)" [compareDisabled]="compareIds().length >= MAX"
+                       (remove)="askDelete(l, $event)" (compare)="toggleCompare(l.id!, $event)" />
+      </li>
+    }
+  </ul>
+
+  <section class="rc-card" aria-labelledby="cmp-h">
+    <h2 id="cmp-h" class="h4">Compare</h2>
+    @if (compared().length < 2) {
+      <p class="text-muted mb-0">Tick “Compare” on 2–3 lives ({{ compared().length }} selected).</p>
+    } @else {
+      <ul class="conclusions" aria-live="polite">
+        @for (c of conclusions(); track c) { <li>{{ c }}</li> }
+      </ul>
+      <div class="table-responsive">
+        <table class="table rc-table compare-table">
+          <caption class="visually-hidden">Side-by-side comparison of selected lives</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              @for (r of compared(); track r.life.id; let i = $index) {
+                <th scope="col">{{ i === 0 ? '⭐ ' : '' }}{{ r.life.name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">City / housing</th>@for (r of compared(); track r.life.id) {<td>{{ r.life.cityLabel }} · {{ choice('housing', r.life.housingType) }}</td>}</tr>
+            <tr><th scope="row">Lifestyle</th>@for (r of compared(); track r.life.id) {<td>{{ choice('food', r.life.foodStyle) }} · {{ choice('transport', r.life.transportMode) }} · {{ choice('fun', r.life.funLevel) }}</td>}</tr>
+            <tr><th scope="row">Monthly income</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.life.monthlyIncome) }}</td>}</tr>
+            <tr><th scope="row">Rent</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.budget.expenses.rent) }}</td>}</tr>
+            <tr><th scope="row">Food</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.budget.expenses.food) }}</td>}</tr>
+            <tr><th scope="row">Transportation</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.budget.expenses.transportation) }}</td>}</tr>
+            <tr><th scope="row">Fun</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.budget.expenses.fun) }}</td>}</tr>
+            <tr class="row-strong"><th scope="row">Monthly spending</th>@for (r of compared(); track r.life.id) {<td>{{ money(r.budget.total) }}</td>}</tr>
+            <tr><th scope="row">Monthly left over</th>@for (r of compared(); track r.life.id) {<td [class.text-neg]="r.budget.remaining < 0">{{ signedMoney(r.budget.remaining) }}</td>}</tr>
+            <tr><th scope="row">Progress</th>@for (r of compared(); track r.life.id) {<td>{{ r.life.currentMonth }}/12</td>}</tr>
+            <tr class="row-strong"><th scope="row">Current savings</th>@for (r of compared(); track r.life.id) {<td [class.text-neg]="r.life.savings < 0">{{ money(r.life.savings) }}</td>}</tr>
+            <tr><th scope="row">Happiness</th>@for (r of compared(); track r.life.id) {<td>{{ r.life.happiness }}/100</td>}</tr>
+            <tr><th scope="row">Title</th>@for (r of compared(); track r.life.id) {<td>{{ r.life.finalTitle ?? 'In progress' }}</td>}</tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="h6 mt-3">Monthly spending by category</h3>
+      <app-chart [config]="compareChart()" [height]="260" />
+      <p class="small text-muted mt-2 mb-0">Same numbers as the table above.</p>
+    }
+  </section>
+}
+
+<dialog #dialog class="rc-dialog" aria-labelledby="del-h" aria-describedby="del-d" (close)="onDialogClose()">
+  @if (pendingDelete(); as d) {
+    <h2 id="del-h" class="h5">Delete “{{ d.name }}”?</h2>
+    <p id="del-d">This life ({{ d.cityLabel }}, month {{ d.currentMonth }}/12) will be permanently removed from this browser.</p>
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-rc" (click)="cancelDelete()" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger-rc" (click)="confirmDelete()">Delete</button>
+    </div>
+  }
+</dialog>

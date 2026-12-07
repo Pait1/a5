@@ -1,0 +1,14 @@
+[
+  { "id": "car-repair", "title": "Your car broke down", "emoji": "🚗", "money": -600, "happiness": -8, "requires": "car" },
+  { "id": "bonus", "title": "Got a performance bonus!", "emoji": "💰", "money": 800, "happiness": 10 },
+  { "id": "wedding", "title": "Best friend's wedding", "emoji": "💒", "money": -300, "happiness": 6 },
+  { "id": "phone", "title": "Cracked your phone screen", "emoji": "📱", "money": -200, "happiness": -5 },
+  { "id": "found-cash", "title": "Found $20 on the street", "emoji": "🍀", "money": 20, "happiness": 3 },
+  { "id": "flu", "title": "Caught the flu, saw a doctor", "emoji": "🤒", "money": -150, "happiness": -10 },
+  { "id": "side-gig", "title": "Landed a side gig", "emoji": "💻", "money": 400, "happiness": -3 },
+  { "id": "concert", "title": "Scored concert tickets", "emoji": "🎤", "money": -150, "happiness": 8 },
+  { "id": "train-delay", "title": "Train delay made you late", "emoji": "🚇", "money": 0, "happiness": -5, "requires": "transit" },
+  { "id": "quiet", "title": "A quiet, calm month", "emoji": "😌", "money": 0, "happiness": 2 },
+  { "id": "parking-ticket", "title": "Got a parking ticket", "emoji": "🅿️", "money": -75, "happiness": -4, "requires": "car" },
+  { "id": "transit-friend", "title": "Met a friend on the bus", "emoji": "🚌", "money": 0, "happiness": 4, "requires": "transit" }
+]

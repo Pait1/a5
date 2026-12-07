@@ -1,0 +1,220 @@
+@switch (phase()) {
+  @case ('loading') {
+    <p role="status">Loading…</p>
+  }
+
+  @case ('notFound') {
+    <div class="rc-card text-center empty" role="alert">
+      <h1 class="h3">😕 Save not found</h1>
+      <p>We couldn't find this saved life. It may have been deleted.</p>
+      <a class="btn btn-rc" routerLink="/lives">Back to My Lives</a>
+    </div>
+  }
+
+  @case ('setup') {
+    <header class="page-head">
+      <h1>Create your life</h1>
+      <p class="lead-sm">Pick a city and a lifestyle. The preview updates instantly.</p>
+    </header>
+
+    @if (dataError()) {
+      <div class="alert-rc neg" role="alert">❌ {{ dataError() }}</div>
+    } @else {
+      <div class="row g-4">
+        <!-- inputs -->
+        <div class="col-lg-7">
+          <form class="rc-card" novalidate (submit)="$event.preventDefault(); start()">
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label for="name" class="form-label">Character name <span aria-hidden="true">*</span></label>
+                <input #nameInput id="name" class="form-control" [class.is-invalid]="nameError()" required autocomplete="off"
+                       [value]="name()" (input)="name.set($any($event.target).value); nameError.set(null)"
+                       [attr.aria-invalid]="!!nameError()" [attr.aria-describedby]="nameError() ? 'name-err' : null" />
+                @if (nameError()) { <div id="name-err" class="field-error">❌ {{ nameError() }}</div> }
+              </div>
+              <div class="col-sm-6">
+                <label for="city" class="form-label">City</label>
+                <select id="city" class="form-select" [value]="cityId()" (change)="cityId.set($any($event.target).value)">
+                  @for (c of cities(); track c.id) {
+                    <option [value]="c.id" [selected]="c.id === cityId()">{{ c.city }}, {{ c.state }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-sm-6">
+                <label for="income" class="form-label">Monthly take-home income ($)</label>
+                <input #incomeInput id="income" type="number" min="0" step="100" class="form-control" inputmode="numeric"
+                       [class.is-invalid]="incomeError()" [value]="income() ?? ''" (input)="onIncome($any($event.target).value)"
+                       [attr.aria-invalid]="!!incomeError()" [attr.aria-describedby]="incomeError() ? 'income-err' : 'income-hint'" />
+                @if (incomeError()) { <div id="income-err" class="field-error">❌ {{ incomeError() }}</div> }
+                @else { <div id="income-hint" class="form-text">After taxes. Must be 0 or more.</div> }
+              </div>
+            </div>
+
+            <app-choice-card legend="🏠 Housing" name="housing" [options]="housingOptions()" [value]="housingType()" (changed)="setHousing($event)" />
+            <app-choice-card legend="🍽️ Food" name="food" [options]="foodOptions()" [value]="foodStyle()" (changed)="setFood($event)" />
+            <app-choice-card legend="🚦 Transportation" name="transport" [options]="transportOptions()" [value]="transportMode()" (changed)="setTransport($event)" />
+            <app-choice-card legend="🎉 Fun" name="fun" [options]="funOptions()" [value]="funLevel()" (changed)="setFun($event)" />
+
+            <p class="game-note">🎲 Rent is real HUD data. Food &amp; transport start from MIT data; the lifestyle multipliers, fun amounts and happiness points are game settings, not real data.</p>
+
+            <button type="submit" class="btn btn-rc btn-lg w-100 d-lg-none" [disabled]="busy()">Start Life ▶</button>
+            <!-- mobile sticky summary -->
+            @if (preview(); as p) {
+              <div class="mobile-peek d-lg-none" aria-hidden="true">
+                <span>{{ previewStatus()?.icon }} {{ previewStatus()?.text }}</span>
+                <span>Left over <strong [class.text-neg]="p.remaining < 0">{{ money(p.remaining) }}</strong>/mo</span>
+              </div>
+            }
+          </form>
+        </div>
+
+        <!-- preview -->
+        <div class="col-lg-5">
+          <section class="rc-card preview sticky-lg" aria-labelledby="preview-h">
+            <h2 id="preview-h" class="h5">Live preview</h2>
+            @if (preview(); as p) {
+              <div class="summary-grid">
+                <app-summary-card label="Monthly spending" [value]="money(p.total)" />
+                <app-summary-card label="Left over" [value]="money(p.remaining)" [tone]="p.remaining < 0 ? 'neg' : 'pos'" />
+                <app-summary-card label="Savings rate" [value]="pct(p.savingsRate)" />
+                <app-summary-card label="Rent / income" [value]="pct(p.rentRatio)" [tone]="(p.rentRatio ?? 100) > 30 ? 'warn' : 'neutral'" />
+              </div>
+              @if (previewStatus(); as s) {
+                <p class="status-pill" [class]="'status-pill ' + s.cls"><span aria-hidden="true">{{ s.icon }}</span> Budget: {{ s.text }}</p>
+              }
+              <app-stat-bar label="Starting happiness" emoji="😊" [value]="startHappiness()" />
+              <hr />
+              <app-expense-chart [expenses]="p.expenses" />
+            }
+            <div class="visually-hidden" aria-live="polite">{{ previewAnnounce() }}</div>
+            @if (saveError()) { <div class="alert-rc neg mt-3" role="alert">❌ {{ saveError() }}</div> }
+            <button type="button" class="btn btn-rc btn-lg w-100 mt-3 d-none d-lg-block" (click)="start()" [disabled]="busy()">Start Life ▶</button>
+          </section>
+        </div>
+      </div>
+    }
+  }
+
+  @case ('play') {
+    @if (life(); as l) {
+      <header class="play-head rc-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <label for="rename" class="visually-hidden">Character name</label>
+            <input id="rename" class="rename-input" [value]="l.name" (change)="rename($any($event.target).value)" maxlength="40" />
+            <p class="mb-0 text-muted">📍 {{ l.cityLabel }} · {{ choiceLabel('housing', l.housingType) }} · {{ money(l.monthlyIncome) }}/mo income</p>
+          </div>
+          <p class="month-badge mb-0" aria-label="Month {{ l.currentMonth }} of {{ TOTAL }}">
+            Month <strong>{{ l.currentMonth }}</strong> / {{ TOTAL }}
+          </p>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <app-stat-bar label="Savings (goal 3 months of costs)" emoji="💵" tone="green" [value]="l.savings" [min]="0"
+                          [max]="savingsGoal()" [displayText]="money(l.savings)" />
+          </div>
+          <div class="col-md-6">
+            <app-stat-bar label="Happiness" emoji="😊" [value]="l.happiness" />
+          </div>
+        </div>
+      </header>
+
+      <div class="visually-hidden" aria-live="polite" role="status">{{ playAnnounce() }}</div>
+      @if (saveError()) { <div class="alert-rc neg mb-3" role="alert">❌ {{ saveError() }}</div> }
+
+      @if (finished()) {
+        <section #report class="rc-card report mb-4" tabindex="-1" aria-labelledby="report-h">
+          <p class="small text-muted mb-1">Year-end report card</p>
+          <h2 id="report-h" class="report-title">{{ l.finalTitle }}</h2>
+          <dl class="report-stats">
+            <div><dt>Total spent this year</dt><dd>{{ money(yearTotal()) }}</dd></div>
+            <div><dt>Final savings</dt><dd [class.text-neg]="l.savings < 0">{{ money(l.savings) }}</dd></div>
+            <div><dt>Final happiness</dt><dd>{{ l.happiness }}/100</dd></div>
+          </dl>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-rc" (click)="playAgain()">🔁 Play again</button>
+            <a class="btn btn-outline-rc" routerLink="/lives">📊 Compare lives</a>
+          </div>
+        </section>
+      }
+
+      <div class="row g-4">
+        <div class="col-lg-5">
+          @if (!finished()) {
+            <button type="button" class="btn btn-rc btn-next w-100 mb-3" (click)="nextMonth()" [disabled]="busy()">
+              Next Month ▶
+            </button>
+          }
+          @if (lastLog(); as log) {
+            @if (log.event; as ev) {
+              <article class="event-card pop" [class.neg]="ev.money < 0 || ev.happiness < 0" aria-label="This month's event">
+                <span class="event-emoji" aria-hidden="true">{{ ev.emoji }}</span>
+                <div>
+                  <p class="small mb-0 text-muted">Month {{ log.month }}</p>
+                  <h3 class="h5 mb-1">{{ ev.title }}</h3>
+                  <p class="mb-0">
+                    <span [class.text-neg]="ev.money < 0" [class.text-pos]="ev.money > 0">💵 {{ signedMoney(ev.money) }}</span> ·
+                    <span [class.text-neg]="ev.happiness < 0" [class.text-pos]="ev.happiness > 0">😊 {{ ev.happiness > 0 ? '+' : '' }}{{ ev.happiness }}</span>
+                  </p>
+                </div>
+              </article>
+            } @else {
+              <article class="event-card pop" aria-label="This month's event">
+                <span class="event-emoji" aria-hidden="true">📅</span>
+                <div><p class="small mb-0 text-muted">Month {{ log.month }}</p><h3 class="h5 mb-0">Nothing special happened.</h3></div>
+              </article>
+            }
+          } @else {
+            <p class="text-muted">Press <strong>Next Month</strong> to live your first month. Rent and bills are paid automatically; random events may happen.</p>
+          }
+
+          @if (lifeBudget(); as b) {
+            <div class="rc-card mt-3">
+              <h2 class="h6">Every month</h2>
+              @if (lifeStatus(); as s) {
+                <p class="status-pill" [class]="'status-pill ' + s.cls"><span aria-hidden="true">{{ s.icon }}</span> {{ s.text }}: {{ signedMoney(b.remaining) }}/mo</p>
+              }
+              <app-expense-chart [expenses]="b.expenses" />
+            </div>
+          }
+        </div>
+
+        <div class="col-lg-7">
+          <section class="rc-card mb-3" aria-labelledby="sav-h">
+            <h2 id="sav-h" class="h6">Savings over time</h2>
+            <app-chart [config]="savingsChart()" [height]="220" />
+            <details class="mt-2">
+              <summary>Show as table</summary>
+              <table class="table table-sm rc-table mt-2 mb-0">
+                <caption class="visually-hidden">Savings by month</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col" class="text-end">Savings</th><th scope="col" class="text-end">Happiness</th></tr></thead>
+                <tbody>
+                  @for (h of l.history; track h.month) {
+                    <tr><th scope="row">{{ h.month }}</th><td class="text-end">{{ money(h.savingsAfter) }}</td><td class="text-end">{{ h.happinessAfter }}</td></tr>
+                  } @empty {
+                    <tr><td colspan="3">No months yet.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          </section>
+
+          <section class="rc-card" aria-labelledby="log-h">
+            <h2 id="log-h" class="h6">Month log</h2>
+            <ol class="month-log" reversed>
+              @for (h of historyDesc(); track h.month) {
+                <li>
+                  <span class="log-month">M{{ h.month }}</span>
+                  <span class="log-event">{{ h.event ? h.event.emoji + ' ' + h.event.title + ' (' + signedMoney(h.event.money) + ')' : '—' }}</span>
+                  <span class="log-nums">💵 {{ money(h.savingsAfter) }} · 😊 {{ h.happinessAfter }}</span>
+                </li>
+              } @empty {
+                <li class="text-muted">Your story starts here.</li>
+              }
+            </ol>
+          </section>
+        </div>
+      </div>
+    }
+  }
+}
